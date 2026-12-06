@@ -88,6 +88,10 @@ class ReplyLatencyTest(unittest.IsolatedAsyncioTestCase):
     def test_greeting_with_misheard_name_is_still_a_whole_greeting(self):
         from backend.reply_mode import is_greeting
         self.assertTrue(is_greeting("संगीत कैसी हो?"))
+        self.assertTrue(is_greeting("Hello, Sandy."))
+        self.assertTrue(is_greeting("হ্যালো সঙ্গী।"))
+        self.assertFalse(is_greeting("Hello, is my ride booked?"))
+        self.assertFalse(is_greeting("Hello, Uber?"))
         self.assertFalse(is_greeting("संगी कैसी हो? मेरी राइड बुक करो।"))
 
     async def test_exact_missing_destination_request_works_if_provider_skips_routing(self):

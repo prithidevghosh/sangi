@@ -1,11 +1,12 @@
 """Decide when a voice turn can take the conversational playback path."""
 import re
+import unicodedata
 from .rides import normalize
 
 # Greetings can stream on the very first audio frame. Other ordinary topics can
 # be identified by Gemini's begin_reply tool. Neither path grants action approval.
 GREETINGS = {normalize(x) for x in (
-    "hello", "hi", "hey", "hello sangi", "hallo sangi", "हेलो संगी", "হ্যালো সঙ্গী", "hey sangi", "how are you", "how are you today",
+    "hello", "hallo", "hi", "hey", "हेलो", "हैलो", "হ্যালো", "how are you", "how are you today",
     "sangi how are you", "how are you sangi", "नमस्ते", "संगी कैसी हो", "संगी कैसे हो",
     "सांगी कैसी हो", "संगी आप कैसी हैं", "कैसी हो", "नमस्कार", "কেমন আছো", "তুমি কেমন আছো",
     "வணக்கம்", "నమస్తే", "ਸਤ ਸ੍ਰੀ ਅਕਾਲ", "ನಮಸ್ಕಾರ", "നമസ്കാരം", "નમસ્તે", "नमस्कार संगी",
@@ -36,6 +37,11 @@ def is_greeting(text):
     phrase = normalize(text)
     if phrase in GREETINGS:
         return True
+    # The recognizer can spell the name differently, even across identical recordings.
+    salutation, _, name = phrase.partition(" ")
+    if salutation in {"hello", "hallo", "hey", "hi", "हेलो", "हैलो", "হ্যালো"} and name:
+        return (all(unicodedata.category(c)[0] in "LM" for c in name)
+                and not SENSITIVE.search(name))
     # Speech recognition may hear a different name before "how are you".
     # Match the whole greeting so an appended request cannot enter chat mode.
     return not SENSITIVE.search(phrase) and bool(re.fullmatch(
