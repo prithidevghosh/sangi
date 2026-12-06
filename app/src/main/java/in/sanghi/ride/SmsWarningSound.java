@@ -1,7 +1,7 @@
 package in.sanghi.ride;
 
 import android.content.*;
-import android.content.res.AssetFileDescriptor;
+import android.util.AtomicFile;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
@@ -11,15 +11,28 @@ import java.io.FileNotFoundException;
 public final class SmsWarningSound extends ContentProvider {
   @Override public boolean onCreate() { return true; }
   @Override public String getType(Uri uri) { return "/warning.wav".equals(uri.getPath()) ? "audio/wav" : null; }
-  @Override public AssetFileDescriptor openAssetFile(Uri uri,String mode) throws FileNotFoundException {
+  @Override public ParcelFileDescriptor openFile(Uri uri,String mode) throws FileNotFoundException {
     if (!"r".equals(mode) || getType(uri)==null) throw new FileNotFoundException();
     Context c = getContext();
-    var file = SmsVoice.recording(c);
     synchronized (SmsVoice.class) {
-      if (file.isFile()) return new AssetFileDescriptor(
-          ParcelFileDescriptor.open(file,ParcelFileDescriptor.MODE_READ_ONLY),0,file.length());
+      var live = SmsVoice.recording(c);
+      if (live.isFile()) return ParcelFileDescriptor.open(live,ParcelFileDescriptor.MODE_READ_ONLY);
+      var fallback = new AtomicFile(new java.io.File(c.getCacheDir(),"bundled-sangi-sms.wav"));
+      if (!fallback.getBaseFile().isFile()) {
+        try (var input = c.getResources().openRawResource(R.raw.sangi_sms_warning)) {
+          var out = fallback.startWrite();
+          try {
+            byte[] buffer = new byte[8192];
+            int count;
+            while ((count = input.read(buffer)) != -1) out.write(buffer,0,count);
+            fallback.finishWrite(out);
+          } catch (java.io.IOException error) { fallback.failWrite(out); throw error; }
+        } catch (java.io.IOException error) {
+          throw new FileNotFoundException("The bundled Sangi warning could not be opened");
+        }
+      }
+      return ParcelFileDescriptor.open(fallback.getBaseFile(),ParcelFileDescriptor.MODE_READ_ONLY);
     }
-    return c.getResources().openRawResourceFd(R.raw.sangi_sms_warning);
   }
   @Override public Cursor query(Uri u,String[] p,String s,String[] a,String o) { return null; }
   @Override public Uri insert(Uri u,ContentValues v) { throw new UnsupportedOperationException(); }
