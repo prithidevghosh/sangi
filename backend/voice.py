@@ -28,15 +28,11 @@ SETUP = json.loads(Path(__file__).with_name("gemini_setup.json").read_text())
 
 
 CALL_INDICATORS = ("share_code", "remote_access", "threatened_payment", "money_lost", "payment", "otp_notice")
-SAFETY_TOOLS = {"assess_message", "check_recent_call", "select_whatsapp_message", "trusted_contact_reply"}
+SAFETY_TOOLS = {"assess_message", "check_recent_call", "trusted_contact_reply"}
 SETUP["setup"]["tools"][0]["functionDeclarations"].extend([
     YOUTUBE_DECLARATION, MESSAGE_TOOL, BEGIN_REPLY, {
         "name": "trusted_contact_reply",
         "description": "When the user asks if their trusted contact replied to their WhatsApp check, read the local status. A reply only answers that question and never authorizes a payment or verifies the sender.",
-        "parameters": {"type": "OBJECT", "properties": {}},
-    }, {
-        "name": "select_whatsapp_message",
-        "description": "When the user asks if this visible WhatsApp message is trusted or a scam, activate the on-phone bubble selector. Ask them to tap the message. Do not guess about its contents.",
         "parameters": {"type": "OBJECT", "properties": {}},
     }, {
         "name": "check_recent_call",
@@ -243,7 +239,7 @@ class VoiceSession:
             elif name in SAFETY_TOOLS:
                 self.ride.reset()
                 self.safety_turn = True
-                if name in {"select_whatsapp_message", "trusted_contact_reply"}:
+                if name == "trusted_contact_reply":
                     reply = await self.command(name, {})
                 elif name == "assess_message":
                     reply = assess_spoken_message(args)

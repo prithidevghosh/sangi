@@ -19,6 +19,7 @@ from .store import BookingStore
 from google.auth.exceptions import GoogleAuthError
 from .voice import VoiceSession
 from .whatsapp_review import register_review
+from .sms_voice import register_sms_voice
 from .message_safety import register_message_safety
 
 
@@ -54,6 +55,7 @@ def create_app(*, devices, access_token, db, upstream, model):
             raise HTTPException(401, "Invalid device credential")
         return identity
 
+    register_sms_voice(app, device, upstream, model, access_token)
     register_message_safety(app, device)
     register_review(app, device, model, access_token)
 

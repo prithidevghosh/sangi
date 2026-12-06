@@ -99,6 +99,7 @@ public final class Home extends CompanionActivity {
 
   public void onRequestPermissionsResult(int code, String[] p, int[] r) {
     super.onRequestPermissionsResult(code, p, r);
+    if (code == IncomingSms.PERMISSION_REQUEST) IncomingSms.finishSetup(this);
     if (code == 12 && r.length > 0) {
       if (r[0] == PackageManager.PERMISSION_GRANTED) begin();
       else Toast.makeText(this, "Allow microphone access in Android Settings so Sangi can hear you.", Toast.LENGTH_LONG).show();

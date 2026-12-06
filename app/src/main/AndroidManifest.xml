@@ -6,6 +6,9 @@
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+  <uses-permission android:name="android.permission.RECEIVE_SMS"/>
+  <uses-permission android:name="android.permission.SEND_SMS"/>
+  <uses-feature android:name="android.hardware.telephony" android:required="false"/>
   <uses-feature android:name="android.hardware.camera" android:required="false"/>
   <queries>
     <intent><action android:name="android.intent.action.TTS_SERVICE"/></intent>
@@ -19,8 +22,11 @@
         <data android:mimeType="text/plain"/>
       </intent-filter>
     </activity>
-    <activity android:name=".WhatsAppAssessment" android:exported="false" android:excludeFromRecents="true"
-        android:taskAffinity="${applicationId}.whatsapp.review"/>
+    <provider android:name=".SmsWarningSound" android:authorities="${applicationId}.smsvoice" android:exported="true"/>
+    <receiver android:name=".IncomingSms" android:exported="true" android:permission="android.permission.BROADCAST_SMS">
+      <intent-filter><action android:name="android.provider.Telephony.SMS_RECEIVED"/></intent-filter>
+    </receiver>
+    <receiver android:name=".SmsSent" android:exported="false"/>
     <activity android:name=".TrustedContactActivity" android:exported="false"/>
     <activity android:name="in.sanghi.ride.CallCheckActivity" android:exported="false" android:theme="@style/Sanghi"/>
     <service android:name="in.sanghi.ride.SangiCallScreeningService" android:exported="true"
