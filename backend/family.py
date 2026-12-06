@@ -16,7 +16,10 @@ from google.auth.transport.requests import Request
 from google.oauth2.id_token import verify_firebase_token
 from pydantic import BaseModel, Field, StringConstraints
 
+from .message_safety import POLICY, assess_spoken_message
 from .whatsapp_review import RULES
+
+SHARED_RULES = {r["signal"]: r for r in POLICY}
 from .family_registration import phone_directory, register_signin_route
 
 Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
@@ -44,10 +47,18 @@ class Activity(BaseModel):
     kind: Literal["voice", "ride", "youtube", "message", "call", "sangi"]
     action: str | None = Field(default=None, max_length=40)
     fraud_signal: str | None = Field(default=None, max_length=40)
+    details: dict[str, Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]] = Field(default_factory=dict, max_length=5)
     verified: bool = True
     at: int = Field(ge=0)
     id: UUID
     member: str = Field(pattern=r"^[A-Za-z0-9]{20}$")
+
+
+class SmsReceipt(BaseModel):
+    member: str = Field(pattern=r"^[A-Za-z0-9]{20}$")
+    part: int = Field(ge=0, lt=255)
+    total: int = Field(ge=1, le=255)
+    sent: bool
 
 
 def account_id(claims, project):
@@ -126,12 +137,20 @@ def install(app, db, device_owner, project, verify=verify_firebase_token, lookup
             query = member.reference.collection("activity").where("at", ">=", start).where("at", "<", end)
             for row in query.stream():
                 event = row.to_dict()
+                event.pop("sent_parts", None)
                 entry = ACTIONS.get(event.get("action"))
                 if entry:
                     event["title"] = entry[2]
                     rule = RULES.get(event.get("fraud_signal"))
                     if rule and event.get("action") in {"whatsapp_fraud", "sms_fraud"}:
                         event["title"] += ". " + rule["reason"]
+                signal = (event.get("details") or {}).get("signal")
+                if signal in SHARED_RULES:
+                    event["assessment"] = {key: SHARED_RULES[signal][key] for key in ("title", "reason", "level")}
+                spoken = (event.get("details") or {}).get("spoken_signal")
+                if spoken in SHARED_RULES:
+                    finding = assess_spoken_message({"signals": [spoken]})
+                    event["assessment"] = {key: finding[key] for key in ("title", "reason", "level")}
                 events.append({"member": member.id, **event})
         return {"profile": family.get().to_dict(), "members": members,
                 "events": sorted(events, key=lambda row: row["at"], reverse=True)}
@@ -209,6 +228,19 @@ def install(app, db, device_owner, project, verify=verify_firebase_token, lookup
             if not entry or entry[0] != body.kind:
                 raise HTTPException(422, "Unknown journal action for this category.")
             fields.update(action=body.action, app=entry[1], verified=body.verified)
+        allowed = {"ride": {"query", "pickup", "destination", "vehicle", "fare"},
+                   "youtube": {"query", "title"}}.get(body.kind, set())
+        if body.action == "screened":
+            allowed = {"carrier"}
+        if body.action == "message_check":
+            allowed = {"signal", "spoken_signal"}
+        details = {key: value for key, value in body.details.items() if value}
+        if (details.keys() - allowed or ("signal" in details and details["signal"] not in SHARED_RULES)
+                or ("spoken_signal" in details and details["spoken_signal"] not in SHARED_RULES)
+                or ("carrier" in details and details["carrier"] not in {"passed", "failed", "unavailable"})):
+            raise HTTPException(422, "Invalid details for this activity.")
+        if details:
+            fields["details"] = details
         reason = ""
         if body.fraud_signal is not None:
             rule = RULES.get(body.fraud_signal)
@@ -234,7 +266,9 @@ def install(app, db, device_owner, project, verify=verify_firebase_token, lookup
                     raise HTTPException(409, "Alert category already recorded.")
                 phone = (contacts.document(link["family"]).get(transaction=tx).to_dict() or {}).get("phone")
                 if not existing:
-                    tx.create(event, fields)
+                    tx.create(event, {**fields, "sms": "requested" if phone else "awaiting_registered_number"})
+                elif phone and existing.get("sms") == "awaiting_registered_number":
+                    tx.update(event, {"sms": "requested"})
                 if not phone:
                     return False
                 return {"saved": True, "to": phone, "reason": reason}
@@ -258,6 +292,29 @@ def install(app, db, device_owner, project, verify=verify_firebase_token, lookup
             # The activity is already visible. WorkManager retries the same ID after sign-in.
             raise HTTPException(503, "Family alert is waiting for the registered phone.")
         return recorded if isinstance(recorded, dict) else {"saved": True}
+
+    @app.post("/v1/family/activity/{event_id}/sms-receipt")
+    def receipt(event_id: UUID, body: SmsReceipt, device=Depends(device_owner)):
+        if body.part >= body.total:
+            raise HTTPException(422, "Invalid SMS part.")
+
+        @firestore.transactional
+        def update(tx):
+            link = devices.document(device).get(transaction=tx).to_dict()
+            if not link or link["member"] != body.member:
+                raise HTTPException(409, "Family connection changed.")
+            ref = families.document(link["family"]).collection("members").document(body.member).collection("activity").document(str(event_id))
+            event = ref.get(transaction=tx).to_dict() or {}
+            if event.get("action") != "sms_fraud":
+                raise HTTPException(404, "SMS alert not found.")
+            if event.get("sms") in {"failed", "sent"}:
+                return
+            parts = set(event.get("sent_parts", []))
+            parts.add(body.part)
+            status = "failed" if not body.sent else "sent" if len(parts) == body.total else "sending"
+            tx.update(ref, {"sms": status, "sent_parts": sorted(parts) if status == "sending" else firestore.DELETE_FIELD})
+        update(db.transaction())
+        return {"saved": True}
 
     site = Path(__file__).parent / "dashboard" / "dist"
     if site.is_dir():

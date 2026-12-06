@@ -10,7 +10,7 @@ import androidx.work.Worker;
 import androidx.work.WorkerParameters;
 import org.json.JSONObject;
 
-/** Queue only category and time, and bind each event to its original family connection. */
+/** Bind observed activity to the family connection present when it happened. */
 public final class FamilyEvent extends Worker {
   public FamilyEvent(Context context, WorkerParameters params) { super(context, params); }
 
@@ -23,11 +23,22 @@ public final class FamilyEvent extends Worker {
   }
 
   static void record(Context context, String kind, String action, boolean verified, String fraudSignal) {
+    enqueue(context, kind, action, verified, fraudSignal, new JSONObject());
+  }
+
+  static void detailed(Context context, String kind, String action, boolean verified, JSONObject details) {
+    enqueue(context, kind, action, verified, null, details);
+  }
+
+  private static void enqueue(Context context, String kind, String action, boolean verified,
+                              String fraudSignal, JSONObject details) {
     String member = context.getSharedPreferences("family", 0).getString("member", "");
     if (member.isEmpty()) return;
+    if ((kind.equals("ride") || kind.equals("youtube")) &&
+        !member.equals(context.getSharedPreferences("family", 0).getString("detailMember", ""))) details = new JSONObject();
     Data data = new Data.Builder().putString("member", member).putString("kind", kind)
         .putString("fraud_signal", fraudSignal).putString("action", action).putBoolean("verified", verified)
-        .putLong("at", System.currentTimeMillis() / 1000).build();
+        .putString("details", details.toString()).putLong("at", System.currentTimeMillis() / 1000).build();
     WorkManager.getInstance(context).enqueue(new OneTimeWorkRequest.Builder(FamilyEvent.class)
         .setInputData(data).setConstraints(new Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED).build()).build());
@@ -43,6 +54,8 @@ public final class FamilyEvent extends Worker {
           .put("at", data.getLong("at", 0)).put("kind", data.getString("kind")).put("id", getId().toString());
       if (data.getString("action") != null) event.put("action", data.getString("action")).put("verified", data.getBoolean("verified", true));
       if (data.getString("fraud_signal") != null) event.put("fraud_signal", data.getString("fraud_signal"));
+      String details = data.getString("details");
+      if (details != null && !details.equals("{}")) event.put("details", new JSONObject(details));
       Backend.request("POST", "/v1/family/activity", event);
       return Result.success();
     } catch (Backend.ResponseError e) {

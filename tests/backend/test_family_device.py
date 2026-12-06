@@ -34,14 +34,18 @@ class FamilyDeviceAccess(unittest.TestCase):
         self.assertEqual(another.post("/v1/family/device", json={"code": code}).status_code, 404)
         self.assertEqual(client.post("/v1/voice/sessions").status_code, 201)
         event = {"kind":"ride", "action":"ride_assigned", "at":123, "id":str(uuid4()), "member":member.id}
+        event["details"] = {"pickup": "Central Station", "destination": "City Hospital", "fare": "₹125"}
         for _ in range(2):
             self.assertEqual(client.post("/v1/family/activity", json=event).status_code, 200)
         self.assertEqual(another.post("/v1/family/activity", json=event).status_code, 409)
         rows = list(member.collection("activity").stream())
         self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0].to_dict()["details"], event["details"])
+        self.assertEqual(client.post("/v1/family/activity", json={**event, "details": {"pin": "1234"}}).status_code, 422)
         self.assertEqual(rows[0].to_dict()["app"], "Uber")
         self.assertEqual(rows[0].to_dict()["action"], "ride_assigned")
         self.assertEqual(client.post("/v1/family/activity", json={**event, "action":"message_check"}).status_code, 422)
+        event.pop("details")
         fraud = {**event, "id": str(uuid4()), "kind": "message", "action": "whatsapp_fraud",
                  "fraud_signal": "requests_secret"}
         self.assertEqual(another.post("/v1/family/activity", json=fraud).status_code, 409)
@@ -64,6 +68,13 @@ class FamilyDeviceAccess(unittest.TestCase):
             self.assertEqual(route["to"], "+919000000000")
             self.assertIn("private login", route["reason"])
         self.assertEqual(member.collection("activity").document(incoming["id"]).get().get("app"), "SMS")
+        path = "/v1/family/activity/" + incoming["id"] + "/sms-receipt"
+        part = {"member": member.id, "sent": True, "part": 0, "total": 2}
+        self.assertEqual(another.post(path, json=part).status_code, 409)
+        ref = member.collection("activity").document(incoming["id"])
+        for index, status in ((0, "sending"), (0, "sending"), (1, "sent")):
+            self.assertEqual(client.post(path, json={**part, "part": index}).status_code, 200)
+            self.assertEqual(ref.get().get("sms"), status)
         self.assertEqual(client.delete("/v1/family/device").status_code, 200)
         self.assertFalse(db.collection("sangi_leases").document(device).get().exists)
         self.assertEqual(client.post("/v1/voice/sessions").status_code, 403)

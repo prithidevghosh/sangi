@@ -126,7 +126,9 @@ final class LiveSession extends WebSocketListener {
                 });
         case "journal" -> {
           String kind = packet.getString("kind"), action = packet.getString("action");
-          FamilyEvent.record(owner, kind, action, packet.optBoolean("verified"));
+          JSONObject details = new JSONObject();
+          if ("message_check".equals(action)) detail(details, "spoken_signal", packet.optString("signal"));
+          FamilyEvent.detailed(owner, kind, action, packet.optBoolean("verified"), details);
         }
         case "activity" -> main.post(() -> {
           if (!heardUser) Log.i(TAG, "Gemini detected input speech");
@@ -173,10 +175,22 @@ final class LiveSession extends WebSocketListener {
   }
 
   private String lastTripState = "";
+  private JSONObject requestedRoute;
+
+  private static void detail(JSONObject details, String key, String value) {
+    if (value == null || value.isBlank()) return;
+    try { details.put(key, value.substring(0, Math.min(value.length(), 200))); }
+    catch (org.json.JSONException e) { throw new IllegalStateException(e); }
+  }
 
   private void journalCommand(String action, JSONObject args, JSONObject result) {
     boolean ok = result.optBoolean("ok");
     String state = result.optString("state");
+    JSONObject details = new JSONObject();
+    if (action.equals("open_ride_app") || action.equals("search") || action.equals("submit")) {
+      requestedRoute = null;
+      lastTripState = "";
+    }
     if (action.equals("youtube")) {
       String operation = args.optString("action");
       String event = switch (operation) {
@@ -186,14 +200,29 @@ final class LiveSession extends WebSocketListener {
         case "routine_source" -> "channel";
         default -> state.equals("search_results") || operation.equals("search") ? "video_search" : "video_play";
       };
-      FamilyEvent.record(owner, "youtube", event, ok && (!event.equals("video_play") || state.equals("playing")));
+      detail(details, "query", args.optString("query", args.optString("title")));
+      if (ok) detail(details, "title", result.optString("title"));
+      FamilyEvent.detailed(owner, "youtube", event, ok && (!event.equals("video_play") || state.equals("playing")), details);
       return;
     }
     if (action.equals("check_recent_call")) { FamilyEvent.record(owner, "call", "call_check", ok); return; }
+    for (String key : new String[]{"pickup", "destination", "fare", "vehicle"})
+      detail(details, key, result.optString(key));
+    if (action.equals("search") || action.equals("search_pickup") || action.equals("resume_destination"))
+      detail(details, "query", args.optString("address"));
+    if (action.equals("select") || action.equals("select_pickup"))
+      detail(details, "query", args.optString(action.equals("select") ? "destination" : "pickup"));
+    if (action.equals("submit") || action.equals("confirm_pickup_spot")) {
+      detail(details, "pickup", result.optString("pickup", action.equals("confirm_pickup_spot") ? flow.finalAddress : args.optString("pickup")));
+      detail(details, "destination", action.equals("confirm_pickup_spot") ? flow.chosen : args.optString("destination"));
+      detail(details, "fare", action.equals("confirm_pickup_spot") ? flow.fare : args.optString("fare"));
+      detail(details, "vehicle", action.equals("confirm_pickup_spot") ? flow.product : args.optString("vehicle"));
+    }
     if ((action.equals("submit") || action.equals("confirm_pickup_spot") || action.equals("status")) && ok
         && (state.equals("searching_driver") || state.equals("driver_assigned"))) {
+      if (!action.equals("status")) requestedRoute = details;
       if (!state.equals(lastTripState))
-        FamilyEvent.record(owner, "ride", state.equals("driver_assigned") ? "ride_assigned" : "ride_searching");
+        FamilyEvent.detailed(owner, "ride", state.equals("driver_assigned") ? "ride_assigned" : "ride_searching", true, requestedRoute == null ? details : requestedRoute);
       lastTripState = state;
       return;
     }
@@ -209,8 +238,8 @@ final class LiveSession extends WebSocketListener {
       case "status" -> args.optBoolean("openUber") ? "ride_status" : "";
       default -> "";
     };
-    if (!event.isEmpty()) FamilyEvent.record(owner, "ride", event, ok);
-    if (action.equals("submit")) lastTripState = "";
+    if (!event.isEmpty()) FamilyEvent.detailed(owner, "ride", event, ok, details);
+    if (state.equals("trip_cancelled") || state.equals("trip_ended")) requestedRoute = null;
   }
 
   void send(JSONObject p) {
