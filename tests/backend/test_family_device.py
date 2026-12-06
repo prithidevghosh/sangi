@@ -57,6 +57,13 @@ class FamilyDeviceAccess(unittest.TestCase):
         self.assertEqual(client.post("/v1/family/activity", json={**fraud, "fraud_signal": "any text"}).status_code, 422)
         self.assertEqual(sms["to"], "+919000000000")
         self.assertEqual(set(sms), {"to", "body"})
+        incoming = {**fraud, "id": str(uuid4()), "action": "sms_fraud"}
+        self.assertEqual(another.post("/v1/family/activity", json=incoming).status_code, 409)
+        for _ in range(2):
+            route = client.post("/v1/family/activity", json=incoming).json()
+            self.assertEqual(route["to"], "+919000000000")
+            self.assertIn("private login", route["reason"])
+        self.assertEqual(member.collection("activity").document(incoming["id"]).get().get("app"), "SMS")
         self.assertEqual(client.delete("/v1/family/device").status_code, 200)
         self.assertFalse(db.collection("sangi_leases").document(device).get().exists)
         self.assertEqual(client.post("/v1/voice/sessions").status_code, 403)

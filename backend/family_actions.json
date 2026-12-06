@@ -30,6 +30,7 @@
   "screened": ["call", "Phone", "Screened an incoming call"],
   "call_check": ["call", "Sangi", "Reviewed call safety"],
   "call_report": ["call", "Sangi", "Used the call safety checklist"],
+  "sms_fraud": ["message", "SMS", "Sangi flagged a likely SMS scam"],
   "whatsapp_fraud": ["message", "WhatsApp", "Sangi flagged a likely WhatsApp scam"],
   "whatsapp_review": ["message", "WhatsApp", "Checked a WhatsApp message"],
   "trusted_sent": ["message", "WhatsApp", "Sent a trusted-contact check"],

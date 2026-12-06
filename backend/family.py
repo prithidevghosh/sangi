@@ -130,7 +130,7 @@ def install(app, db, device_owner, project, verify=verify_firebase_token, lookup
                 if entry:
                     event["title"] = entry[2]
                     rule = RULES.get(event.get("fraud_signal"))
-                    if rule and event.get("action") == "whatsapp_fraud":
+                    if rule and event.get("action") in {"whatsapp_fraud", "sms_fraud"}:
                         event["title"] += ". " + rule["reason"]
                 events.append({"member": member.id, **event})
         return {"profile": family.get().to_dict(), "members": members,
@@ -212,7 +212,7 @@ def install(app, db, device_owner, project, verify=verify_firebase_token, lookup
         reason = ""
         if body.fraud_signal is not None:
             rule = RULES.get(body.fraud_signal)
-            if body.action != "whatsapp_fraud" or not rule or rule["level"] != "high_risk":
+            if body.action not in {"whatsapp_fraud", "sms_fraud"} or not rule or rule["level"] != "high_risk":
                 raise HTTPException(422, "Unknown fraud alert category.")
             reason = rule["reason"]
             fields["fraud_signal"] = body.fraud_signal
@@ -227,6 +227,17 @@ def install(app, db, device_owner, project, verify=verify_firebase_token, lookup
             existing = event.get(transaction=tx).to_dict()
             if existing and existing.get("action") != body.action:
                 raise HTTPException(409, "Activity ID is already in use.")
+            if body.action == "sms_fraud":
+                if not reason:
+                    raise HTTPException(422, "A high-risk indicator is required.")
+                if existing and existing.get("fraud_signal") != body.fraud_signal:
+                    raise HTTPException(409, "Alert category already recorded.")
+                phone = (contacts.document(link["family"]).get(transaction=tx).to_dict() or {}).get("phone")
+                if not existing:
+                    tx.create(event, fields)
+                if not phone:
+                    return False
+                return {"saved": True, "to": phone, "reason": reason}
             if body.action != "whatsapp_fraud":
                 if not existing:
                     tx.create(event, fields)
@@ -242,10 +253,11 @@ def install(app, db, device_owner, project, verify=verify_firebase_token, lookup
                 tx.create(outbox, {"to": phone, "body": body_text})
             tx.set(event, {**fields, "sms": "queued" if phone else "awaiting_registered_number"})
             return bool(phone)
-        if not write(db.transaction()):
+        recorded = write(db.transaction())
+        if not recorded:
             # The activity is already visible. WorkManager retries the same ID after sign-in.
             raise HTTPException(503, "Family alert is waiting for the registered phone.")
-        return {"saved": True}
+        return recorded if isinstance(recorded, dict) else {"saved": True}
 
     site = Path(__file__).parent / "dashboard" / "dist"
     if site.is_dir():
