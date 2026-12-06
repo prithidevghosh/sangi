@@ -75,7 +75,8 @@ function ActivityEntry({ event, member }) {
   const fraud = ["whatsapp_fraud", "sms_fraud"].includes(event.action);
   const warning = fraud || ["high_risk", "urgent_help"].includes(assessment?.level) || carrier === "failed";
   const alert = smsStates[event.sms] || (fraud ? "Family alert status unrecorded" :
-    assessment ? "No family alert triggered by this check" : "");
+    assessment ? "No family alert triggered by this check" :
+    event.kind === "message" && (!event.action || event.action === "message_check") ? "Family alert status unrecorded" : "");
   const carrierResult = { passed: "Caller ID passed the carrier check", failed: "Caller ID failed the carrier check",
     unavailable: "Carrier verification unavailable" }[carrier];
   return (
@@ -84,6 +85,7 @@ function ActivityEntry({ event, member }) {
       <span className={"eventicon " + event.kind}><Icon size={18} strokeWidth={1.65} /></span>
       <div className="entry-copy">
         <b>{event.verified === false ? "Attempted · " : ""}{assessment?.title || event.title || label}</b>
+        {!event.action && !event.title && !event.details && <p>Activity details were not recorded.</p>}
         {query && <p>{event.kind === "youtube" ? "Requested" : "Searched for"} · {query}</p>}
         {title && <p>Video · {title}</p>}
         {pickup && <p>From · {pickup}</p>}
