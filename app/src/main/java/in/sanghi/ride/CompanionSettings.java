@@ -61,6 +61,7 @@ final class CompanionSettings {
     link(card, "Manage app access in Android", Home.PAPER, v -> home.access());
     section(body, "Scam protection", "While a call is ringing, open the call check for a warning. To check a message, select its text and share it with Sangi.");
     link(body, "Call protection settings", Home.INK, v -> home.startActivity(new Intent(home, CallCheckActivity.class)));
+    link(body, "Incoming SMS protection", Home.INK, v -> IncomingSms.settings(home));
     section(body, "Pickup location", "Sangi checks your location when you ask Uber to pick you up where you are.");
     location = field(body, "Phone location");
     link(body, "Open phone location settings", Home.INK, v -> home.startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)));

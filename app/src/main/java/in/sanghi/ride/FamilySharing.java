@@ -58,6 +58,8 @@ public final class FamilySharing extends CompanionActivity {
   }
 
   private void remember(JSONObject link) {
+    if (!link.optString("member").equals(IncomingSms.member(this)))
+      IncomingSms.prefs(this).edit().remove("enabled_member").apply();
     getSharedPreferences("family", 0).edit().putString("member", link.optString("member"))
         .putString("name", link.optString("name")).apply();
     show();
