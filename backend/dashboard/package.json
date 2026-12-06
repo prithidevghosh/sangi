@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "vite build --base=/family/"
+    "build": "vite build --base=/family/",
+    "build:vercel": "vite build --base=/"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",

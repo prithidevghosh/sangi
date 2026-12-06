@@ -1,0 +1,26 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "trailingSlash": false,
+  "buildCommand": "npm run build:vercel",
+  "outputDirectory": "dist",
+  "redirects": [
+    { "source": "/family", "destination": "/", "permanent": false }
+  ],
+  "headers": [
+    {
+      "source": "/v1/family/:path*",
+      "headers": [{ "key": "Cache-Control", "value": "private, no-store" }]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/v1/family",
+      "destination": "https://sangi-family-664194789678.us-central1.run.app/v1/family"
+    },
+    {
+      "source": "/v1/family/:path*",
+      "destination": "https://sangi-family-664194789678.us-central1.run.app/v1/family/:path*"
+    }
+  ]
+}
