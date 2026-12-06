@@ -381,6 +381,7 @@ final class YoutubePlayback {
     final long deadline = started + 13500;
     String chosen = "", before = "", observedTitle = "", waitingFor = "youtube_window";
     boolean operated, revealed, resumedSelection, continuePlayback, skippedAd;
+    long nextResultScroll = started + 900;
     Position lastPosition;
     Request(int token, String action, String query, RideFlow.Reply reply) {
       this.token = token; this.action = action; this.query = query; this.reply = reply;
@@ -413,7 +414,21 @@ final class YoutubePlayback {
         if (!view.showsQuery(query)) return false;
         waitingFor = "video_results";
         var rows = view.results();
-        if (rows.isEmpty()) return false;
+        if (rows.isEmpty()) {
+          // A sponsored panel and an artist profile can fill the first screen.
+          // Advance only the matched YouTube search feed, leaving cards untouched.
+          long now = SystemClock.elapsedRealtime();
+          if (!action.equals("choose") && now >= nextResultScroll) {
+            for (var list : view.nodes) {
+              if (id(list).equals("results") && list.isScrollable() && list.isEnabled()) {
+                list.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
+                break;
+              }
+            }
+            nextResultScroll = now + 900;
+          }
+          return false;
+        }
         if (action.equals("search")) {
           previousSearch = query;
           previousTitles = new ArrayList<>(rows.keySet());

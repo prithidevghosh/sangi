@@ -34,4 +34,5 @@
   <item type="id" name="entry"/>
   <item type="id" name="recipients"/>
   <item type="id" name="link_message_text_entry"/>
+  <item name="results" type="id"/>
 </resources>

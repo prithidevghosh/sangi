@@ -49,8 +49,16 @@ public final class VideoFixture extends Activity {
       heading.setText(query);
       toolbar.addView(heading);
       page.addView(toolbar);
+      var feed = new android.widget.ScrollView(this);
+      feed.setId(R.id.results);
+      page.addView(feed);
+      page = new LinearLayout(this);
+      page.setOrientation(LinearLayout.VERTICAL);
+      feed.addView(page);
       button(android.view.View.NO_ID, "Sponsored · An advert, 4 minutes", () -> { throw new AssertionError("Tapped an ad"); });
       button(android.view.View.NO_ID, "Mix • Raag - Singer and more - 50 videos", () -> { throw new AssertionError("Tapped a mix"); });
+      var artist = text(android.view.View.NO_ID, "Artist channel");
+      artist.setMinHeight(getResources().getDisplayMetrics().heightPixels);
       button(android.view.View.NO_ID, "Morning - Raag – 4 minutes, 12 seconds – Go to channel Singer – Singer - 3 lakh views – play video", () -> open(0));
       button(android.view.View.NO_ID, "Evening - Raag, 5 minutes, 12 seconds, Go to channel, Singer", () -> open(1));
       return;
