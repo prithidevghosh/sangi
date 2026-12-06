@@ -127,7 +127,22 @@ test("phone onboarding, single-use pairing, private daily journal and disconnect
     } finally {
       await other.close();
     }
+    // Older dashboard builds crashed on sign-in when a linked phone shared
+    // a newly introduced activity kind. Keep rendering the rest of the journal.
+    await page.route("**/v1/family?*", async route => {
+      const response = await route.fetch();
+      const journal = await response.json();
+      const at = Math.floor(Date.now() / 1000);
+      if (at >= Number(new URL(route.request().url()).searchParams.get("start")) &&
+          at < Number(new URL(route.request().url()).searchParams.get("end"))) {
+        journal.events.unshift({ member, at, kind: "sangi", title: "Opened Sangi" },
+          { member, at, kind: "future_activity" });
+      }
+      await route.fulfill({ response, json: journal });
+    });
     await page.reload();
+    await expect(page.getByText("Used Sangi", { exact: true })).toBeVisible();
+    await expect(page.getByText("Opened Sangi", { exact: true })).toBeVisible();
     await expect(page.getByText("Checked a shared message")).toHaveCount(1);
     await page
       .getByRole("button", { name: "Test caregiver", exact: true })
