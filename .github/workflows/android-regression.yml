@@ -52,5 +52,5 @@ jobs:
             python tests/emulator_home.py --serial "$(adb -e get-serialno)"
             python tests/emulator_message_safety.py --serial "$(adb -e get-serialno)"
             python tests/emulator_call.py --serial "$(adb -e get-serialno)"
-            python tests/emulator_whatsapp.py --serial "$(adb -e get-serialno)"
+            python tests/emulator_incoming_sms.py --serial "$(adb -e get-serialno)"
             python tests/emulator_ride.py --serial "$(adb -e get-serialno)"

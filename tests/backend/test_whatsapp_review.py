@@ -20,6 +20,7 @@ class WhatsAppReviewTest(unittest.IsolatedAsyncioTestCase):
             ("See you for lunch", ["unclear"], "ordinary", "lunch", "ordinary", False),
             ("Please pay the new account", ["unclear"], "ordinary", "pay", "unclear", True),
             ("Pay a deposit to unlock your wages", ["unclear"], "job_deposit", "unlock your wages", "job_deposit", False),
+            ("Upload Aadhaar to claim winnings", ["unclear"], "identity_harvest", "Upload Aadhaar", "identity_harvest", False),
             ("Lunch?", ["unclear"], "digital_arrest", "invented", "unclear", True),
             ("Your OTP. Never share it", ["otp_notice"], "ordinary", "OTP", "otp_notice", True),
         ]:

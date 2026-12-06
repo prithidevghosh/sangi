@@ -206,12 +206,6 @@ final class RideFlow {
       case "quiet_media" -> cb.send(json("ok", !media.epoch().isEmpty()));
       case "youtube" -> youtube.execute(args, cb);
       case "trusted_contact_reply" -> cb.send(TrustedWhatsApp.status(ctx));
-      case "select_whatsapp_message" -> {
-        var service = RideAccess.current;
-        boolean opened = service != null && service.selector != null && service.selector.select();
-        cb.send(json("ok", opened, "message", opened ? "Tap the WhatsApp message you want checked."
-            : "Open a WhatsApp chat, then tap Ask Sangi. Sangi assistance must be enabled."));
-      }
       case "check_recent_call" -> cb.send(CallProtection.assessDescription(ctx, args.optString("reported_request")));
       case "prepare_new_ride" -> prepareNewRide(args.optBoolean("riderReportsNoRide"), cb);
       case "search", "resume_destination", "search_pickup" -> search(action, args.optString("address"), args.optBoolean("forcePickup"), args.optBoolean("editDestination"), cb);

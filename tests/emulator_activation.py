@@ -54,8 +54,12 @@ def exercise(serial, tls_dir):
         adb("shell", "am", "start", "-W", "-n", pkg + "/in.sanghi.ride.Home")
 
     def control(text, tap=False, field=False, retry_join=False):
+        labels = set()
         for attempt in range(8):
-            adb("shell", "uiautomator", "dump", "/data/local/tmp/activation.xml")
+            output = adb("shell", "uiautomator", "dump", "/data/local/tmp/activation.xml")
+            if "dumped" not in output.lower():
+                time.sleep(.3)
+                continue
             nodes = list(ET.fromstring(adb("shell", "cat", "/data/local/tmp/activation.xml")).iter("node"))
             # A cold CI emulator can put the launcher's ANR dialog over first-run activation.
             labels = {n.get("text") for n in nodes}

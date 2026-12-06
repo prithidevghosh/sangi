@@ -9,30 +9,22 @@ import java.util.regex.*;
 public final class RideAccess extends AccessibilityService {
   static RideAccess current;
 
-  WhatsAppSelector selector;
 
   protected void onServiceConnected() {
     var info = getServiceInfo();
     info.packageNames = new String[]{BuildConfig.RIDE_PACKAGE, BuildConfig.YOUTUBE_PACKAGE, TrustedWhatsApp.PACKAGE};
     setServiceInfo(info);
     current = this;
-    selector = new WhatsAppSelector(this);
-    selector.refresh();
   }
 
   public void onDestroy() {
-    if (selector != null) selector.close();
     if (current == this) current = null;
     super.onDestroy();
   }
 
   public void onAccessibilityEvent(AccessibilityEvent e) {
-    if (e != null && selector != null) {
-      boolean whatsapp = TrustedWhatsApp.PACKAGE.contentEquals(str(e.getPackageName()));
-      if (whatsapp) TrustedWhatsApp.schedule(this);
-      if (whatsapp || e.getEventType() == AccessibilityEvent.TYPE_WINDOWS_CHANGED
-          || e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) selector.refresh();
-    }
+    if (e != null && TrustedWhatsApp.PACKAGE.contentEquals(str(e.getPackageName())))
+      TrustedWhatsApp.schedule(this);
     if (e == null || !BuildConfig.RIDE_PACKAGE.contentEquals(str(e.getPackageName()))) return;
     int type = e.getEventType();
     var voice = Voice.active;
