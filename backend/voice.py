@@ -102,6 +102,8 @@ class VoiceSession:
         self.media_may_be_playing = False
         self.media_review_epoch = ""
         self.pending_video_id = None
+        # Only actions in this conversation affect speech routing. Ride checks its
+        # persisted booking interlock when inspecting or requesting a ride.
         self.action_context = False
         self.chat_stream = self.live_question = self.direct_audio = False
         self.receipt_spoken = False
@@ -979,8 +981,6 @@ class VoiceSession:
                                                     self.diagnostic_id, reason, self.ride.state)
 
     async def _stream(self):
-        if self.ride.store is not None:
-            self.action_context = await asyncio.to_thread(self.ride.store.pending, self.ride.device)
         async with httpx.AsyncClient(timeout=8) as reviewer, connect(
             self.provider,
             additional_headers={"Authorization": f"Bearer {self.token}"},

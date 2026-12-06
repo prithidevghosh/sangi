@@ -5,7 +5,7 @@ from .rides import normalize
 # Greetings can stream on the very first audio frame. Other ordinary topics can
 # be identified by Gemini's begin_reply tool. Neither path grants action approval.
 GREETINGS = {normalize(x) for x in (
-    "hello", "hi", "hey", "hello sangi", "hey sangi", "how are you", "how are you today",
+    "hello", "hi", "hey", "hello sangi", "hallo sangi", "हेलो संगी", "হ্যালো সঙ্গী", "hey sangi", "how are you", "how are you today",
     "sangi how are you", "how are you sangi", "नमस्ते", "संगी कैसी हो", "संगी कैसे हो",
     "सांगी कैसी हो", "संगी आप कैसी हैं", "कैसी हो", "नमस्कार", "কেমন আছো", "তুমি কেমন আছো",
     "வணக்கம்", "నమస్తే", "ਸਤ ਸ੍ਰੀ ਅਕਾਲ", "ನಮಸ್ಕಾರ", "നമസ്കാരം", "નમસ્તે", "नमस्कार संगी",

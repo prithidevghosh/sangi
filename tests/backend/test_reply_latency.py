@@ -1,7 +1,11 @@
+import asyncio
 import json
+import tempfile
+from pathlib import Path
 import unittest
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
+from backend.store import BookingStore
 from backend.voice import VoiceSession
 
 
@@ -31,6 +35,45 @@ class ReplyLatencyTest(unittest.IsolatedAsyncioTestCase):
         await self.stream({"turnComplete": True})  # tool bookkeeping may end before the spoken reply
         await self.stream({"modelTurn": {"parts": [{"inlineData": {"mimeType": "audio/pcm", "data": "AAA="}}]}})
         self.assertEqual(len(self.frames()), 1)
+
+    async def test_reopened_session_streams_chat_and_preserves_the_booking_interlock(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = BookingStore(Path(directory) / "rides.db")
+            store.reserve("fixture", "previous-submission")
+            session = VoiceSession(self.session.phone, "", "", "fixture-model", "fixture", store)
+            frame = {"modelTurn": {"parts": [{"inlineData": {"mimeType": "audio/pcm", "data": "AAA="}}]}}
+            def content(**parts):
+                return json.dumps({"serverContent": parts})
+
+            async def packets():
+                yield content(inputTranscription={"text": "Hallo Sangi."})
+                yield content(**frame)
+                self.assertEqual(len(self.frames()), 1)
+                yield content(turnComplete=True)
+                yield content(inputTranscription={"text": "তুমি কি করছো?"})
+                yield json.dumps({"toolCall": {"functionCalls": [{"id": "reply", "name": "begin_reply",
+                                  "args": {"kind": "chat", "language": "bn"}}]}})
+                await session.worker
+                yield content(**frame)
+                self.assertEqual(len(self.frames()), 2)
+                self.assertFalse(session.audio_buffer)
+                yield content(turnComplete=True)
+                yield content(inputTranscription={"text": "Is my ride booked?"})
+                yield json.dumps({"toolCall": {"functionCalls": [{"id": "status-as-chat", "name": "begin_reply",
+                                  "args": {"kind": "chat", "language": "en"}}]}})
+                await session.worker
+                yield content(**frame)
+                self.assertEqual(len(self.frames()), 2)
+                self.assertTrue(session.audio_buffer)
+                self.assertFalse(session.ride.armed)
+                self.assertFalse(store.reserve("fixture", "duplicate-submission"))
+
+            with patch("backend.voice.connect") as connect:
+                provider = AsyncMock()
+                provider.__aiter__.side_effect = packets
+                connect.return_value.__aenter__.return_value = provider
+                with patch.object(session, "from_phone", asyncio.Event().wait):
+                    await session.run()
 
     async def test_past_action_or_sensitive_status_cannot_enable_chat(self):
         self.session.ride.reply = "Is the booking pending?"
