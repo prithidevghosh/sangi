@@ -153,6 +153,27 @@ test("phone onboarding, single-use pairing, private daily journal and disconnect
     ).toBeVisible();
     await enter(page, "Test caregiver", "+919551" + suffix, false, true);
     await expect(page.getByText("Checked a shared message")).toHaveCount(1);
+    await page.route("**/v1/family?*", async route => {
+      const response = await route.fetch();
+      const journal = await response.json();
+      if (journal.events.length) {
+        const at = journal.events[0].at;
+        journal.events = [
+          { at, member, kind: "ride", title: "Uber showed an assigned driver",
+            details: { pickup: "Central Station", destination: "City Hospital", fare: "₹125" } },
+          { at, member, kind: "youtube", title: "Played a video",
+            details: { query: "evening music", title: "Evening Raga" } },
+          { at, member, kind: "message", action: "sms_fraud", title: "Likely SMS scam", sms: "failed" },
+        ];
+      }
+      await route.fulfill({ response, json: journal });
+    });
+    await page.reload();
+    await expect(page.getByText("From · Central Station")).toBeVisible();
+    await expect(page.getByText("To · City Hospital")).toBeVisible();
+    await expect(page.getByText("Requested · evening music")).toBeVisible();
+    await expect(page.getByText("Video · Evening Raga")).toBeVisible();
+    await expect(page.locator(".entry-warning").getByText("Family SMS failed to send")).toBeVisible();
     await page.getByRole("button", { name: "Previous day" }).click();
     await expect(
       page.getByText("No activity shared for this day."),

@@ -339,7 +339,8 @@ class VoiceSession:
                          "routine_removed": ("youtube", "routine_deleted")}.get(reply.get("state"))
             if event:
                 await self.phone.send_json({"type": "journal", "kind": event[0], "action": event[1],
-                                            "verified": reply.get("ok") is True})
+                                            "verified": reply.get("ok") is True,
+                                            **({"signal": reply["signal"]} if name == "assess_message" and reply.get("signal") else {})})
         # Gemini can ask for the fare on a new turn while Uber is still finding
         # the destination. Deliver the outcome to that turn, without repeating
         # a tap or guessing a fare before a drop-off is confirmed.

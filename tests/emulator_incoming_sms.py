@@ -38,6 +38,8 @@ def run(serial):
                          "signal": "identity_harvest" if fraud else "ordinary"}
             elif self.path.endswith("/sms-warning-voice"):
                 reply = {"wav": base64.b64encode(recording).decode()}
+            elif self.path.endswith("/sms-receipt"):
+                reply = {"saved": True}
             elif self.path.endswith("/activity"):
                 reply = {"saved": True, "to": number, "reason": reason}
             else:
@@ -108,6 +110,7 @@ def run(serial):
             inject("Upload Aadhaar or face legal action " + marker)
             wait(lambda: any(d.get("action") == "sms_fraud" for _,d in requests))
             wait(lambda: sent_count() == before + 1)
+            wait(lambda: any(path.endswith("/sms-receipt") and d.get("sent") is True for path, d in requests))
             alerts = [d for _,d in requests if d.get("action") == "sms_fraud"]
             assert len(alerts) == 1 and alerts[0]["member"] == "FixtureMember00000001"
             assert alerts[0]["fraud_signal"] == "identity_harvest"

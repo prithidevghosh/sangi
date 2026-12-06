@@ -78,7 +78,7 @@ public final class CheckMessage extends Activity {
     } catch (java.io.IOException | org.json.JSONException ignored) {
       policy = new JSONArray();
     }
-    if (saved == null) FamilyEvent.record(this, "message", "message_check");
+    if (saved == null) FamilyEvent.detailed(this, "message", "message_check", true, RideFlow.json("signal", assessment().optString("signal")));
     render();
   }
 
@@ -215,6 +215,7 @@ public final class CheckMessage extends Activity {
         detected = new LinkedHashSet<>(detected);
         detected.add(REQUESTS[index][0]);
         manuallyReported = true;
+        FamilyEvent.detailed(this, "message", "message_check", true, RideFlow.json("signal", assessment().optString("signal")));
         render();
       }).setNegativeButton("Back", null).show();
     });

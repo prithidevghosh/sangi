@@ -58,8 +58,10 @@ public final class FamilySharing extends CompanionActivity {
   }
 
   private void remember(JSONObject link) {
-    if (!link.optString("member").equals(IncomingSms.member(this)))
+    if (!link.optString("member").equals(IncomingSms.member(this))) {
       IncomingSms.prefs(this).edit().remove("enabled_member").apply();
+      getSharedPreferences("family", 0).edit().remove("detailMember").apply();
+    }
     getSharedPreferences("family", 0).edit().putString("member", link.optString("member"))
         .putString("name", link.optString("name")).apply();
     show();
@@ -213,7 +215,14 @@ public final class FamilySharing extends CompanionActivity {
     String family = getSharedPreferences("family", 0).getString("name", "Your family");
     panel.addView(heading(family, 34));
     gap(panel, 9);
-    panel.addView(copy("Your family can see which Sangi features you used and when. Your conversations, addresses and message text stay private."));
+    var prefs = getSharedPreferences("family", 0);
+    String member = prefs.getString("member", "");
+    boolean detailed = member.equals(prefs.getString("detailMember", ""));
+    panel.addView(copy("Your family sees activity times and safety results. You can also share Uber routes and fares, YouTube searches and video titles."));
+    panel.addView(button(detailed ? "Stop sharing ride and video details" : "Share ride and video details", false, () -> {
+      prefs.edit().putString("detailMember", detailed ? "" : member).apply();
+      show();
+    }), -1, -2);
     gap(panel, 20);
     panel.addView(button("Stop sharing", false, () -> confirm("Leave this family?",
         "New activity will stop appearing in this family’s journal. Join a family again to use Sangi.",
@@ -272,7 +281,7 @@ public final class FamilySharing extends CompanionActivity {
     request("POST", "/invitation", body, invite -> confirm(
         "Share activity with " + invite.optString("family") + "?",
         "Your family will see " + invite.optString("member")
-            + " in their journal, with the time and type of each voice, ride, YouTube or safety activity. Your words, addresses, messages and codes stay out of the journal. You can leave at any time.",
+            + " in their journal, with the time and type of each voice, ride, YouTube or safety activity. Safety results are included. You can choose to share ride routes and YouTube titles in Family sharing. You can leave at any time.",
         "Cancel", "Start sharing", () -> request("POST", "/device", body, joined -> { remember(joined); FamilyEvent.record(this, "sangi", "joined"); finish(); })));
   }
 

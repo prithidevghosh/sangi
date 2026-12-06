@@ -29,7 +29,8 @@ public final class FamilySms extends Worker {
       var parts = manager.divideMessage(message);
       var callbacks = new java.util.ArrayList<PendingIntent>();
       for (int i=0;i<parts.size();i++) {
-        Intent callback = new Intent(c,SmsSent.class).setData(Uri.parse("sangi:sms/"+id+"/"+i)).putExtra("event",id);
+        Intent callback = new Intent(c,SmsSent.class).setData(Uri.parse("sangi:sms/"+id+"/"+i)).putExtra("event",id)
+            .putExtra("member",member).putExtra("part",i).putExtra("total",parts.size());
         callbacks.add(PendingIntent.getBroadcast(c,0,callback,PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
       }
       // The modem handoff cannot be made atomic with local storage. On an ambiguous restart,
@@ -41,6 +42,7 @@ public final class FamilySms extends Worker {
     } catch (Backend.ResponseError error) {
       return error.status == 429 || error.status >= 500 ? Result.retry() : Result.failure();
     } catch (SecurityException | IllegalArgumentException | UnsupportedOperationException error) {
+      SmsSent.queue(c, member, id, 0, 1, false);
       IncomingSms.notify(c,id,false,"Could not send the warning. Check SMS permission and the default SMS SIM.");
       return Result.failure();
     } catch (Exception error) { return Result.retry(); }
