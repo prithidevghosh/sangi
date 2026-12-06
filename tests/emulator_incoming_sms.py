@@ -1,5 +1,7 @@
 """Exercise the telephony broadcast, real modem send and notification on a disposable AVD."""
 import argparse
+import base64
+from pathlib import Path
 import json
 import re
 import subprocess
@@ -21,6 +23,7 @@ def run(serial):
     package = "in.sanghi.ride.qa"
     number = "+1555521" + serial.split("-")[1]
     requests = []
+    recording = (Path(__file__).resolve().parents[1] / "app/src/main/res/raw/sangi_sms_warning.wav").read_bytes()
     marker = str(time.time_ns())[-9:]
     reason = "Someone is seeking identity documents under threat."
     sms = "Sangi SMS fraud warning: " + reason + " Please check in with your family member."
@@ -33,6 +36,8 @@ def run(serial):
                 fraud = "Aadhaar" in data["text"]
                 reply = {"source": "gemini", "level": "high_risk" if fraud else "low_indicators",
                          "signal": "identity_harvest" if fraud else "ordinary"}
+            elif self.path.endswith("/sms-warning-voice"):
+                reply = {"wav": base64.b64encode(recording).decode()}
             elif self.path.endswith("/activity"):
                 reply = {"saved": True, "to": number, "reason": reason}
             else:
@@ -89,7 +94,12 @@ def run(serial):
                 except StopIteration:
                     shell("input","swipe","400","1150","400","480","280")
             tap("Turn on")
-            wait(lambda: "enabled_member" in shell("run-as",package,"cat","shared_prefs/sms_protection.xml"))
+            wait(lambda: "enabled_member" in shell("run-as",package,"cat","shared_prefs/sms_protection.xml","2>/dev/null","||","true"))
+            uri = "content://"+package+".smsvoice/warning.wav"
+            # The bundled Live voice must already be available without a connection.
+            def channel_audio():
+                return subprocess.check_output([*adb,"exec-out","content","read","--uri",uri])
+            assert channel_audio() == recording
             shell("input","keyevent","KEYCODE_HOME")
             before = sent_count()
             inject("Lunch tomorrow " + marker)
@@ -102,8 +112,12 @@ def run(serial):
             assert len(alerts) == 1 and alerts[0]["member"] == "FixtureMember00000001"
             assert alerts[0]["fraud_signal"] == "identity_harvest"
             assert all(marker not in str(d) and "Disabled protection" not in str(d) for _,d in requests)
+            wait(lambda: any(path.endswith("/sms-warning-voice") for path,_ in requests))
+            wait(lambda: "Likely SMS fraud" in shell("dumpsys","notification","--noredact"))
             notification = shell("dumpsys","notification","--noredact")
-            assert "Likely SMS fraud" in notification and "whatsapp_fraud_warning" in notification
+            assert "Likely SMS fraud" in notification and ".smsvoice/warning.wav" in notification
+            assert "sangi-spoken-sms.wav" in shell("run-as",package,"ls","no_backup")
+            assert channel_audio() == recording
             print("PASS incoming SMS, Gemini protocol, voice notification, family journal and one SIM text")
         finally:
             subprocess.run([*adb,"reverse","--remove","tcp:8790"],check=False)

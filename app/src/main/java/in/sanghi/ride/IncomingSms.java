@@ -17,7 +17,7 @@ import java.util.*;
 /** Only Android's protected SMS broadcast reaches this receiver. No inbox history is queried. */
 public final class IncomingSms extends BroadcastReceiver {
   static final int PERMISSION_REQUEST = 75;
-  static final String CHANNEL = "incoming_sms_fraud_v1";
+  static final String CHANNEL = "incoming_sms_sangi_voice";
 
   static SharedPreferences prefs(Context c) { return c.getSharedPreferences("sms_protection", 0); }
   static String member(Context c) { return c.getSharedPreferences("family", 0).getString("member", ""); }
@@ -107,11 +107,12 @@ public final class IncomingSms extends BroadcastReceiver {
     String channel = warning ? CHANNEL : "sms_delivery_v1";
     var config = new NotificationChannel(channel, warning ? "Spoken SMS fraud warnings" : "Family SMS status",
         warning ? NotificationManager.IMPORTANCE_HIGH : NotificationManager.IMPORTANCE_DEFAULT);
-    if (warning) config.setSound(Uri.parse("android.resource://" + c.getPackageName() + "/raw/whatsapp_fraud_warning"),
+    if (warning) config.setSound(Uri.parse("content://" + c.getPackageName() + ".smsvoice/warning.wav"),
         new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
     manager.createNotificationChannel(config);
     var notification = new Notification.Builder(c,channel).setSmallIcon(R.drawable.mark)
+        .setContentIntent(PendingIntent.getActivity(c,0,new Intent(c,Home.class),PendingIntent.FLAG_IMMUTABLE))
         .setContentTitle(warning ? "Likely SMS fraud" : "Family SMS alert")
         .setContentText(message).setStyle(new Notification.BigTextStyle().bigText(message))
         .setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true).build();

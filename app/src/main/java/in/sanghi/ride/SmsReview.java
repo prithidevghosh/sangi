@@ -11,7 +11,9 @@ public final class SmsReview extends Worker {
     if (!IncomingSms.enabled(c) || !IncomingSms.member(c).equals(input.getString("member"))) return;
     var prefs = IncomingSms.prefs(c);
     if (!prefs.contains("warned-"+id)) {
-      IncomingSms.notify(c,id,true,"Do not reply, follow links, or share codes. Verify separately.");
+      var voice = new OneTimeWorkRequest.Builder(SmsVoice.class).setInputData(new Data.Builder()
+          .putString("member",input.getString("member")).putString("event",id).build()).build();
+      WorkManager.getInstance(c).enqueueUniqueWork("sms-voice-"+id,ExistingWorkPolicy.KEEP,voice);
       prefs.edit().putBoolean("warned-"+id,true).apply();
     }
     Data family = new Data.Builder().putString("event",id).putString("member",input.getString("member"))
