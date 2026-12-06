@@ -59,6 +59,44 @@ const initial = (name) =>
     .slice(0, 2)
     .join("")
     .toUpperCase();
+const smsStates = {
+  requested: "Family SMS requested · sending unconfirmed",
+  sending: "Family SMS is being sent",
+  sent: "Family SMS sent by the phone",
+  failed: "Family SMS failed to send",
+  queued: "Family SMS queued",
+  awaiting_registered_number: "Family SMS waiting for a registered number",
+};
+
+function ActivityEntry({ event, member }) {
+  const [Icon, label, category] = kinds[event.kind] || kinds.sangi;
+  const { pickup, destination, vehicle, fare, query, title, carrier } = event.details || {};
+  const assessment = event.assessment;
+  const fraud = ["whatsapp_fraud", "sms_fraud"].includes(event.action);
+  const warning = fraud || ["high_risk", "urgent_help"].includes(assessment?.level) || carrier === "failed";
+  const alert = smsStates[event.sms] || (fraud ? "Family alert status unrecorded" :
+    assessment ? "No family alert triggered by this check" : "");
+  const carrierResult = { passed: "Caller ID passed the carrier check", failed: "Caller ID failed the carrier check",
+    unavailable: "Carrier verification unavailable" }[carrier];
+  return (
+    <div className={"entry" + (warning ? " entry-warning" : "")}>
+      <time>{time(event.at)}</time>
+      <span className={"eventicon " + event.kind}><Icon size={18} strokeWidth={1.65} /></span>
+      <div className="entry-copy">
+        <b>{event.verified === false ? "Attempted · " : ""}{assessment?.title || event.title || label}</b>
+        {query && <p>{event.kind === "youtube" ? "Requested" : "Searched for"} · {query}</p>}
+        {title && <p>Video · {title}</p>}
+        {pickup && <p>From · {pickup}</p>}
+        {destination && <p>To · {destination}</p>}
+        {(vehicle || fare) && <p>{[vehicle, fare].filter(Boolean).join(" · ")}</p>}
+        {carrierResult && <p>{carrierResult}</p>}
+        {assessment?.reason && <p>{assessment.reason}</p>}
+        {alert && <p className="alert-status">{alert}</p>}
+        <small>{member?.name} <span>·</span> {event.app || category}{event.verified === false && " · Outcome unverified"}</small>
+      </div>
+    </div>
+  );
+}
 function Avatar({ m }) {
   return <span className="avatar initials">{initial(m.name)}</span>;
 }
@@ -565,24 +603,9 @@ function App() {
         ))}
       </div>
       <div className="entries">
-        {visible.slice(0, page === "Overview" ? 4 : undefined).map((e, i) => {
-          const [Icon, title, category] = kinds[e.kind] || kinds.sangi,
-            m = members.find((x) => x.id === e.member);
-          return (
-            <div className="entry" key={i}>
-              <time>{time(e.at)}</time>
-              <span className={"eventicon " + e.kind}>
-                <Icon size={18} strokeWidth={1.65} />
-              </span>
-              <div>
-                <b>{e.verified === false ? "Attempted · " : ""}{e.title || title}</b>
-                <small>
-                  {m?.name} <span>·</span> {e.app || category}{e.verified === false && " · Outcome unverified"}
-                </small>
-              </div>
-            </div>
-          );
-        })}
+        {visible.slice(0, page === "Overview" ? 4 : undefined).map((e, i) => (
+          <ActivityEntry key={i} event={e} member={members.find(m => m.id === e.member)} />
+        ))}
         {!visible.length && (
           <p className="muted">No activity shared for this day.</p>
         )}

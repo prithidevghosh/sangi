@@ -866,3 +866,9 @@ dialog input {
     padding-top: 12px;
   }
 }
+
+.entry-copy { min-width: 0; overflow-wrap: anywhere; }
+.entry-copy p { margin: 4px 0 0; font-size: 0.86rem; line-height: 1.45; }
+.entry-warning { background: #fbefe6; border-inline-start: 3px solid #984728; padding-inline: 10px; }
+.entry-warning .eventicon { color: #843b26; background: #f3d7c4; }
+.entry-copy .alert-status { font-weight: 600; }
