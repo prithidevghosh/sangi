@@ -24,6 +24,7 @@ import "./style.css";
 
 const base = import.meta.env.BASE_URL;
 const kinds = {
+  sangi: [AudioLines, "Used Sangi", "Sangi"],
   voice: [AudioLines, "Voice conversation", "Conversation"],
   youtube: [Headphones, "Used YouTube with Sangi", "Music & video"],
   ride: [CarFront, "Checked Uber fares", "Travel"],
@@ -565,7 +566,7 @@ function App() {
       </div>
       <div className="entries">
         {visible.slice(0, page === "Overview" ? 4 : undefined).map((e, i) => {
-          const [Icon, title, category] = kinds[e.kind],
+          const [Icon, title, category] = kinds[e.kind] || kinds.sangi,
             m = members.find((x) => x.id === e.member);
           return (
             <div className="entry" key={i}>
@@ -574,9 +575,9 @@ function App() {
                 <Icon size={18} strokeWidth={1.65} />
               </span>
               <div>
-                <b>{title}</b>
+                <b>{e.verified === false ? "Attempted · " : ""}{e.title || title}</b>
                 <small>
-                  {m?.name} <span>·</span> {category}
+                  {m?.name} <span>·</span> {e.app || category}{e.verified === false && " · Outcome unverified"}
                 </small>
               </div>
             </div>
