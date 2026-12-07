@@ -68,6 +68,24 @@ test("phone onboarding, single-use pairing, private daily journal and disconnect
   }
   const suffix = String(Date.now()).slice(-6);
   await enter(page, "Test caregiver", "+919551" + suffix);
+  // Hold each startup request so even a brief account-form flash is observable.
+  let releaseConfig, releaseJournal;
+  const configGate = new Promise(resolve => { releaseConfig = resolve; });
+  const journalGate = new Promise(resolve => { releaseJournal = resolve; });
+  await page.route("**/v1/family/config", async route => { await configGate; await route.continue(); }, { times: 1 });
+  await page.route("**/v1/family?*", async route => { await journalGate; await route.continue(); }, { times: 1 });
+  const configRequested = page.waitForRequest("**/v1/family/config");
+  const journalRequested = page.waitForRequest("**/v1/family?*");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await configRequested;
+  await expect(page.getByRole("status")).toHaveText("Opening your journal…");
+  await expect(page.getByLabel("Mobile number")).toHaveCount(0);
+  releaseConfig();
+  await journalRequested;
+  await expect(page.getByRole("status")).toHaveText("Opening your journal…");
+  await expect(page.getByLabel("Mobile number")).toHaveCount(0);
+  releaseJournal();
+  await expect(page.getByRole("heading", { name: "The family journal" })).toBeVisible();
   for (const width of [320, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(page.getByRole("heading", { name: "The family journal" })).toBeVisible();

@@ -182,9 +182,8 @@ function App() {
     [day, setDay] = useState(dayKey()),
     [filter, setFilter] = useState("all"),
     [modal, setModal] = useState("");
-  const [user, setUser] = useState(null),
+  const [user, setUser] = useState(undefined),
     [data, setData] = useState(empty),
-    [configured, setConfigured] = useState(false),
     [authError, setAuthError] = useState(""),
     [error, setError] = useState(""),
     [loadError, setLoadError] = useState(""),
@@ -221,7 +220,6 @@ function App() {
           setChallenge(null);
           setLoadError("");
         });
-        setConfigured(true);
       })
       .catch(() =>
         setAuthError(
@@ -350,16 +348,25 @@ function App() {
       </button>
     </form>
   );
+  if (user === undefined || (user && !profile && !loaded)) {
+    const issue = authError || loadError;
+    return (
+      <main className="session-opening">
+        <span className="brand">Sangi</span>
+        {issue ? (
+          <>
+            <p role="alert">{issue}</p>
+            <button className="outline" onClick={() => location.reload()}>Try again</button>
+            {user && <button className="textbtn" onClick={signOut}>Sign out</button>}
+          </>
+        ) : <p role="status">Opening your journal…</p>}
+      </main>
+    );
+  }
   if (!user || !profile) {
-    const creating = user ? loaded : signup;
-    const title =
-      challenge && !user
-        ? "Check your phone"
-        : user && !loaded
-          ? "Opening your journal"
-          : creating
-            ? "Create your account"
-            : "Sign in to Sangi";
+    const creating = Boolean(user) || signup;
+    const title = challenge && !user ? "Check your phone"
+      : creating ? "Create your account" : "Sign in to Sangi";
     return (
       <div className="entrance">
         <main className="account-page">
@@ -478,8 +485,7 @@ function App() {
                     </label>
                   )}
                   <div id="captcha" />
-                  {authError && <p role="alert">{authError}</p>}
-                  <button className="primary" disabled={!configured || busy}>
+                  <button className="primary" disabled={busy}>
                     {busy
                       ? "Please wait…"
                       : challenge
@@ -502,13 +508,11 @@ function App() {
                     </button>
                   )}
                 </form>
-              ) : loaded ? (
+              ) : (
                 <>
                   <p>Tell your family who’s inviting them to connect.</p>
                   {profileForm}
                 </>
-              ) : (
-                <p role="status">{loadError || "Loading your account…"}</p>
               )}
               {user && (
                 <button className="textbtn" onClick={signOut}>
@@ -749,9 +753,7 @@ function App() {
             Private family journal
           </small>
         </footer>
-        {!loaded && !loadError && (
-          <p role="status">Loading your family journal…</p>
-        )}
+        {!loaded && !loadError && <p role="status">Loading your family journal…</p>}
       </main>
       {modal && (
         <Modal
