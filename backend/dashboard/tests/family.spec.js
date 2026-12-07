@@ -77,6 +77,7 @@ test("phone onboarding, single-use pairing, private daily journal and disconnect
   await page.getByText("Add family member", { exact: true }).click();
   const apk = page.getByRole("link", { name: "Download the latest Sangi APK" });
   const latestApk = "https://github.com/prithidevghosh/sangi/releases/latest/download/Sangi.apk";
+  await expect(page.getByAltText("Android app download QR code")).toBeVisible();
   await expect(apk).toBeVisible();
   await expect(apk).toHaveAttribute("href", latestApk);
   await page.getByLabel("Family member’s name").fill("Test elder");
@@ -85,6 +86,7 @@ test("phone onboarding, single-use pairing, private daily journal and disconnect
   await expect(page.getByText("Join a family", { exact: true })).toBeVisible();
   await expect(apk).toHaveAttribute("href", latestApk);
   await expect(page.getByAltText("Pairing QR code")).toBeVisible();
+  await expect(page.getByAltText("Android app download QR code")).toHaveCount(0);
   const code = (await page.locator(".code").innerText()).replace(
     /[^A-Z2-9]/g,
     "",
