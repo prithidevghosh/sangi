@@ -872,3 +872,12 @@ dialog input {
 .entry-warning { background: #fbefe6; border-inline-start: 3px solid #984728; padding-inline: 10px; }
 .entry-warning .eventicon { color: #843b26; background: #f3d7c4; }
 .entry-copy .alert-status { font-weight: 600; }
+
+.install-note {
+  background: #e9ede4;
+  border-radius: 6px;
+  padding: 14px 16px;
+  margin: 8px 0 18px;
+}
+.install-note p { margin: 6px 0 0; }
+dialog a { color: #284d47; text-underline-offset: 0.15em; }

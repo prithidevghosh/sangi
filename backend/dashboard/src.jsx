@@ -125,6 +125,14 @@ function Modal({ title, close, children }) {
     </dialog>
   );
 }
+function AndroidDownload() {
+  return (
+    <a href="https://github.com/prithidevghosh/sangi/releases/latest/download/Sangi.apk"
+       target="_blank" rel="noopener noreferrer">
+      Download the latest Sangi APK
+    </a>
+  );
+}
 function PairCode({ m }) {
   const [qr, setQr] = useState("");
   useEffect(() => {
@@ -139,9 +147,10 @@ function PairCode({ m }) {
   return (
     <>
       <p>
-        On {m.name}’s phone, open Sangi Settings, then Family sharing. Scan this
-        code or type the letters and numbers below.
+        On {m.name}’s Android phone, open Sangi and tap <strong>Join a family</strong>.
+        Scan this QR code or enter the invitation code below, then tap <strong>Start sharing</strong>.
       </p>
+      <p>Need the app on their phone? <AndroidDownload /></p>
       {qr && <img className="qr" src={qr} alt="Pairing QR code" />}
       <strong className="code">{m.code.match(/.{1,4}/g).join(" – ")}</strong>
       <p className="subtle">
@@ -762,6 +771,11 @@ function App() {
                 refreshJournal((t) => t + 1);
               })}
             >
+              <div className="install-note">
+                <strong>First, install Sangi on their Android phone</strong>
+                <p><AndroidDownload /> on your family member’s phone and open the downloaded file to install it.</p>
+                <p>Once the app is installed, enter their details below to create an invitation code.</p>
+              </div>
               <label>
                 Family member’s name
                 <input name="name" maxLength="60" required />
