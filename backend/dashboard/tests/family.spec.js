@@ -68,6 +68,12 @@ test("phone onboarding, single-use pairing, private daily journal and disconnect
   }
   const suffix = String(Date.now()).slice(-6);
   await enter(page, "Test caregiver", "+919551" + suffix);
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(page.getByRole("heading", { name: "The family journal" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Journal", exact: true })).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
   await page.getByText("Add family member", { exact: true }).click();
   const apk = page.getByRole("link", { name: "Download the latest Sangi APK" });
   const latestApk = "https://github.com/prithidevghosh/sangi/releases/latest/download/Sangi.apk";

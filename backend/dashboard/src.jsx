@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  BookOpen,
+  House,
   Users,
   Plus,
   ArrowRight,
@@ -32,6 +34,7 @@ const kinds = {
   call: [PhoneCall, "Screened an incoming call", "Call safety"],
 };
 const nav = ["Overview", "Family members", "Activity journal"];
+const navIcons = { Overview: House, "Family members": Users, "Activity journal": BookOpen };
 const empty = { profile: null, members: [], events: [] };
 function dayKey(d = new Date()) {
   return [
@@ -585,10 +588,9 @@ function App() {
   const circle = (
     <section className="circle">
       <div className="circlehead">
-        <Users size={21} strokeWidth={1.5} />
-        <span>{String(members.length).padStart(2, "0")}</span>
+        <h2>Your family</h2>
+        <Users size={21} strokeWidth={1.5} aria-hidden="true" />
       </div>
-      <h2>Your family</h2>
       {memberList}
       <button className="add" onClick={add}>
         <Plus size={16} />
@@ -645,19 +647,15 @@ function App() {
             </span>
           </button>
           <nav>
-            {nav.map((s) => (
-              <button
-                key={s}
-                aria-current={page === s ? "page" : undefined}
-                onClick={() => go(s)}
-              >
-                {s === "Family members"
-                  ? "Family"
-                  : s === "Activity journal"
-                    ? "Journal"
-                    : s}
-              </button>
-            ))}
+            {nav.map((s) => {
+              const Icon = navIcons[s];
+              return (
+                <button key={s} aria-current={page === s ? "page" : undefined} onClick={() => go(s)}>
+                  <Icon size={18} strokeWidth={1.6} aria-hidden="true" />
+                  {s === "Family members" ? "Family" : s === "Activity journal" ? "Journal" : s}
+                </button>
+              );
+            })}
           </nav>
           <div className="accountnav">
             <button className="sign" onClick={() => go("Settings")}>
@@ -672,10 +670,6 @@ function App() {
         {page === "Overview" ? (
           <>
             <section className="hero">
-              <img
-                src={base + "radio-window.webp"}
-                alt="A green parakeet perched on a blue Sangi radio beside a cup of tea"
-              />
               <div className="herotext">
                 <div className="heroDate">
                   {new Date(day + "T12:00").toLocaleDateString("en-IN", {
@@ -685,7 +679,7 @@ function App() {
                     year: "numeric",
                   })}
                 </div>
-                <h1>The family journal</h1>
+                <h1>The family <em>journal</em></h1>
                 <p>
                   {members.length
                     ? "Shared moments from " +
@@ -695,6 +689,10 @@ function App() {
                       (members.length > 3 ? " and family." : ".")
                     : "Connect your family to begin."}
                 </p>
+              </div>
+              <div className="journal-prints" aria-hidden="true">
+                <img className="album-print" src={base + "family-album.webp"} alt="" />
+                <img className="window-print" src={base + "open-window.webp"} alt="" />
               </div>
             </section>
             <div className="grid">
