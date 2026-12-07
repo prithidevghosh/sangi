@@ -857,3 +857,61 @@ dialog a { color: #284d47; text-underline-offset: 0.15em; }
   .shell .eventicon { grid-column: 1; }
   .shell .entry-copy { grid-column: 2; }
 }
+
+.invite-dialog[open] {
+  display: grid;
+  grid-template-columns: minmax(210px, .82fr) minmax(0, 1.18fr);
+  width: min(760px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid #b8b9a6;
+  border-radius: 12px;
+  background: #faf7ef;
+  box-shadow: 0 20px 80px #1e302b38;
+}
+.invite-dialog::backdrop { background: #172e26a6; }
+.invite-dialog .modalbody { min-width: 0; padding: 30px; }
+.invite-dialog .modalhead { align-items: start; gap: 8px; margin-bottom: 23px; }
+.invite-dialog .modalhead h2 { overflow-wrap: anywhere; font-size: clamp(32px, 4vw, 44px); }
+.invite-dialog .icon { flex-shrink: 0; border-radius: 50%; background: #eae9df; }
+.invite-dialog .icon svg { display: block; width: 18px; height: 18px; }
+.invite-dialog h3 { margin: 0; font: 400 25px/1.1 var(--serif); }
+.invite-dialog p { margin: 10px 0 14px; font-size: 14px; }
+.install-guide { border-bottom: 1px solid #d6d5c6; padding-bottom: 18px; margin-bottom: 18px; }
+.apk-download { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 600; }
+.invite-dialog label { margin: 14px 0; }
+.invite-dialog .primary { margin-bottom: 0; background: #294c41; }
+.invite-dialog .code { padding: 16px 8px; border-block: 1px solid #cdccba; background: #eeeddf; letter-spacing: .08em; }
+.invite-scene {
+  position: relative; isolation: isolate; overflow: hidden; margin: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 18px; padding: 24px 10px;
+  background: #697459 url("/open-window.webp") center / cover;
+}
+.invite-scene::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #263f3655; }
+.invite-phone {
+  width: 168px; aspect-ratio: 0.61; display: flex; flex-direction: column; align-items: center;
+  border: 5px solid #283c32; outline: 2px solid #d5b779; border-radius: 25px;
+  background: #f7efd8; color: #314938; padding: 10px 6px;
+  box-shadow: 6px 9px 0 #19342748;
+}
+.phone-speaker,.phone-gesture { width: 30px; height: 4px; border-radius: 4px; background: #374c40; }
+.phone-wordmark { margin: auto 0 1px; font: 36px var(--serif); letter-spacing: -.055em; }
+.invite-phone img { width: 135px; aspect-ratio: 1; image-rendering: pixelated; }
+.pairing-phone img { width: 145px; }
+.phone-gesture { margin: auto 0 0; height: 3px; background: #8e9584; }
+.invite-scene figcaption { background: #f8f0d9; color: #304638; padding: 6px 11px; border-radius: 2px; text-align: center; font-size: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  .invite-phone { animation: lift-phone .65s cubic-bezier(.22,.7,.2,1) both; }
+  @keyframes lift-phone { from { transform: translateY(13px) rotate(-5deg); } to { transform: none; } }
+}
+@media (max-width: 600px) {
+  .invite-dialog[open] { display: block; width: min(430px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); }
+  .invite-dialog .modalbody { padding: 20px; }
+  .invite-dialog .modalhead { margin-bottom: 16px; }
+  .invite-scene { flex-direction: row; gap: 16px; padding: 12px 20px; background-position: center 53%; }
+  .invite-phone { width: 152px; aspect-ratio: .80; padding: 5px 2px; border-radius: 15px; border-width: 3px; }
+  .phone-wordmark { font-size: 19px; }
+  .phone-speaker { height: 2px; }
+  .invite-scene figcaption { max-width: 120px; }
+}

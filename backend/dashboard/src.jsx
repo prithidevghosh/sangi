@@ -7,6 +7,7 @@ import {
   Plus,
   ArrowRight,
   CalendarDays,
+  Download,
   Headphones,
   ShieldCheck,
   CarFront,
@@ -105,7 +106,7 @@ function ActivityEntry({ event, member }) {
 function Avatar({ m }) {
   return <span className="avatar initials">{initial(m.name)}</span>;
 }
-function Modal({ title, close, children }) {
+function Modal({ title, close, artwork, children }) {
   const ref = useRef(null);
   useEffect(() => {
     ref.current.showModal();
@@ -113,11 +114,15 @@ function Modal({ title, close, children }) {
   return (
     <dialog
       ref={ref}
+      className={artwork ? "invite-dialog" : undefined}
+      aria-label={title}
       onCancel={(e) => {
         e.preventDefault();
         close();
       }}
     >
+      {artwork}
+      <div className="modalbody">
       <div className="modalhead">
         <h2>{title}</h2>
         <button aria-label="Close dialog" className="icon" onClick={close}>
@@ -125,40 +130,50 @@ function Modal({ title, close, children }) {
         </button>
       </div>
       {children}
+      </div>
     </dialog>
   );
 }
+const apkUrl = "https://github.com/prithidevghosh/sangi/releases/latest/download/Sangi.apk";
+
 function AndroidDownload() {
   return (
-    <a href="https://github.com/prithidevghosh/sangi/releases/latest/download/Sangi.apk"
-       target="_blank" rel="noopener noreferrer">
-      Download the latest Sangi APK
+    <a className="apk-download" href={apkUrl} target="_blank" rel="noopener noreferrer">
+      <Download size={15} aria-hidden="true" /> Download the latest Sangi APK
     </a>
   );
 }
-function PairCode({ m }) {
+
+function InvitationArtwork({ code }) {
   const [qr, setQr] = useState("");
   useEffect(() => {
-    let current = true;
-    QRCode.toDataURL(m.code, { width: 220, margin: 3 }).then((url) => {
-      if (current) setQr(url);
-    });
-    return () => {
-      current = false;
-    };
-  }, [m.code]);
+    let active = true;
+    QRCode.toDataURL(code || apkUrl, { scale: 8, margin: 4 }).then(url => {
+      if (active) setQr(url);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [code]);
+  return (
+    <figure className="invite-scene">
+      <div className={"invite-phone" + (code ? " pairing-phone" : "")}>
+        <span className="phone-speaker" aria-hidden="true" />
+        <span className="phone-wordmark" aria-hidden="true">Sangi</span>
+        {qr && <img src={qr} alt={code ? "Pairing QR code" : "Android app download QR code"} />}
+        <span className="phone-gesture" aria-hidden="true" />
+      </div>
+      {qr && <figcaption>{code ? "Scan in Sangi to join" : "Scan with their camera to install"}</figcaption>}
+    </figure>
+  );
+}
+
+function PairCode({ m }) {
   return (
     <>
-      <p>
-        On {m.name}’s Android phone, open Sangi and tap <strong>Join a family</strong>.
-        Scan this QR code or enter the invitation code below, then tap <strong>Start sharing</strong>.
-      </p>
-      <p>Need the app on their phone? <AndroidDownload /></p>
-      {qr && <img className="qr" src={qr} alt="Pairing QR code" />}
+      <p>On {m.name}’s phone, open Sangi and tap <strong>Join a family</strong>. Scan the QR code or enter this invitation code.</p>
       <strong className="code">{m.code.match(/.{1,4}/g).join(" – ")}</strong>
-      <p className="subtle">
-        Waiting for {m.name} to confirm sharing on their phone.
-      </p>
+      <p>Tap <strong>Start sharing</strong> on their phone to connect.</p>
+      <p className="subtle">Waiting for {m.name} to confirm sharing.</p>
+      <AndroidDownload />
     </>
   );
 }
@@ -740,6 +755,8 @@ function App() {
       </main>
       {modal && (
         <Modal
+          artwork={modal === "add" || (modal === "pair" && current?.code) ?
+            <InvitationArtwork key={modal + (current?.code || "")} code={modal === "pair" ? current.code : null} /> : null}
           title={
             {
               signin: "Welcome to Sangi",
@@ -769,11 +786,12 @@ function App() {
                 refreshJournal((t) => t + 1);
               })}
             >
-              <div className="install-note">
-                <strong>First, install Sangi on their Android phone</strong>
-                <p><AndroidDownload /> on your family member’s phone and open the downloaded file to install it.</p>
-                <p>Once the app is installed, enter their details below to create an invitation code.</p>
+              <div className="install-guide">
+                <h3>Install Sangi on their phone</h3>
+                <p>Scan the download QR with their Android camera, or open the link on their phone. Tap the downloaded APK to install it.</p>
+                <AndroidDownload />
               </div>
+              <h3>Create their invitation</h3>
               <label>
                 Family member’s name
                 <input name="name" maxLength="60" required />
